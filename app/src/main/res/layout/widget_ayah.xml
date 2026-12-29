@@ -15,14 +15,14 @@
 
         <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center" android:textSize="12sp" android:textStyle="bold"
-            android:textColor="@color/gold" android:text="@string/w_loading" />
+            android:textColor="#FFD4AF37" android:text="@string/w_loading" />
 
         <ImageView android:id="@+id/w_ayah" android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:layout_marginTop="4dp" android:layout_marginBottom="4dp"
             android:scaleType="fitCenter" android:adjustViewBounds="true" android:importantForAccessibility="no" />
 
         <TextView android:id="@+id/w_ref" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:textSize="12sp" android:textColor="@color/t2" android:maxLines="1"
+            android:gravity="center" android:textSize="12sp" android:textColor="#ADF5F5F0" android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>
 </FrameLayout>

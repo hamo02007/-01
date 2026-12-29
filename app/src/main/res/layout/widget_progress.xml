@@ -15,10 +15,10 @@
 
         <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center" android:textSize="12sp" android:textStyle="bold"
-            android:textColor="@color/t2" android:text="@string/w_loading" />
+            android:textColor="#ADF5F5F0" android:text="@string/w_loading" />
 
         <TextView android:id="@+id/w_big" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:textSize="28sp" android:textStyle="bold" android:textColor="@color/gold"
+            android:gravity="center" android:textSize="28sp" android:textStyle="bold" android:textColor="#FFD4AF37"
             android:layout_marginTop="4dp" />
 
         <ImageView android:id="@+id/w_progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -26,7 +26,7 @@
             android:importantForAccessibility="no" />
 
         <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:textSize="12sp" android:textColor="@color/t2" android:maxLines="1"
+            android:gravity="center" android:textSize="12sp" android:textColor="#ADF5F5F0" android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>
 </FrameLayout>

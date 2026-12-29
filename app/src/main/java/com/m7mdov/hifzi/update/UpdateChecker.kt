@@ -3,30 +3,38 @@ package com.m7mdov.hifzi.update
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.m7mdov.hifzi.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** بيسأل عن آخر إصدار فقط لما المستخدم يضغط على الزر. */
+/**
+ * يسأل GitHub عن آخر Release فقط عند الضغط على الزر.
+ * لا يعمل في الخلفية ولا يؤثر على عمل التطبيق بدون إنترنت.
+ */
 object UpdateChecker {
 
+    // ⚠️ غيّرهم لاسم حسابك ومستودع التطبيق
+    const val OWNER = "M7MDOV"
+    const val REPO = "hifzi"
+
     sealed interface Result {
-        data class Available(val latest: String, val url: String) : Result
+        data class Available(val latest: String, val current: String, val url: String, val notes: String) : Result
         data class UpToDate(val current: String) : Result
         data class Failed(val reason: String) : Result
     }
 
-    val currentVersion: String get() = BuildConfig.VERSION_NAME
+    fun currentVersion(context: Context): String = runCatching {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull() ?: "0"
 
-    suspend fun check(): Result = withContext(Dispatchers.IO) {
-        val repo = BuildConfig.UPDATE_REPO
-        if (repo.isBlank()) return@withContext Result.Failed("النسخة دي مش مرتبطة بمصدر تحديثات")
+    suspend fun check(context: Context): Result = withContext(Dispatchers.IO) {
+        val current = currentVersion(context)
         var conn: HttpURLConnection? = null
         try {
-            conn = (URL("https://api.github.com/repos/$repo/releases/latest").openConnection() as HttpURLConnection).apply {
+            conn = (URL("https://api.github.com/repos/$OWNER/$REPO/releases/latest").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8000
                 readTimeout = 8000
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -35,39 +43,34 @@ object UpdateChecker {
             when (val code = conn.responseCode) {
                 200 -> {
                     val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    val tag = json.optString("tag_name")
-                    val assets = json.optJSONArray("assets")
-                    var apk: String? = null
-                    if (assets != null) {
-                        for (i in 0 until assets.length()) {
-                            val a = assets.getJSONObject(i)
-                            if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
-                                apk = a.optString("browser_download_url")
-                                break
-                            }
-                        }
+                    val tag = json.optString("tag_name").ifBlank { json.optString("name") }
+                    val apk = json.optJSONArray("assets")?.let { arr ->
+                        (0 until arr.length()).map { arr.getJSONObject(it) }
+                            .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+                            ?.optString("browser_download_url")
                     }
                     val url = apk?.takeIf { it.isNotBlank() } ?: json.optString("html_url")
-                    if (isNewer(tag, currentVersion)) Result.Available(tag.removePrefix("v"), url)
-                    else Result.UpToDate(currentVersion)
+                    if (isNewer(tag, current)) Result.Available(tag, current, url, json.optString("body"))
+                    else Result.UpToDate(current)
                 }
-                404 -> Result.Failed("مفيش إصدار منشور لسه")
-                else -> Result.Failed("تعذّر الوصول للخادم ($code)")
+                404 -> Result.Failed("لا يوجد إصدار منشور حتى الآن")
+                else -> Result.Failed("تعذّر الوصول إلى الخادم ($code)")
             }
         } catch (e: Exception) {
-            Result.Failed("اتأكد من الاتصال بالإنترنت وجرّب تاني")
+            Result.Failed("تأكد من اتصالك بالإنترنت وحاول مرة أخرى")
         } finally {
             conn?.disconnect()
         }
     }
 
+    /** يقارن v1.4.2 مع 1.4.1 رقمًا رقمًا. */
     fun isNewer(remote: String, local: String): Boolean {
-        val r = Regex("\\d+").findAll(remote).map { it.value.toLongOrNull() ?: 0L }.toList()
-        val l = Regex("\\d+").findAll(local).map { it.value.toLongOrNull() ?: 0L }.toList()
+        val r = Regex("\\d+").findAll(remote).map { it.value.toIntOrNull() ?: 0 }.toList()
+        val l = Regex("\\d+").findAll(local).map { it.value.toIntOrNull() ?: 0 }.toList()
         if (r.isEmpty()) return false
         for (i in 0 until maxOf(r.size, l.size)) {
-            val a = r.getOrElse(i) { 0L }
-            val b = l.getOrElse(i) { 0L }
+            val a = r.getOrElse(i) { 0 }
+            val b = l.getOrElse(i) { 0 }
             if (a != b) return a > b
         }
         return false
